@@ -10,28 +10,42 @@ interface TreeTransform {
   scale: [number, number, number];
 }
 
+const DESTINATION_PLAZAS = [
+  { side: -1, z: 85 },   // 01 Overview (Left)
+  { side: 1, z: -35 },   // 02 Projects (Right)
+  { side: -1, z: -160 }, // 03 Skills (Left)
+  { side: 1, z: -280 },  // 04 Experience (Right)
+];
+
+function isInsidePlazaOpening(side: -1 | 1, z: number): boolean {
+  return DESTINATION_PLAZAS.some(
+    (p) => p.side === side && Math.abs(z - p.z) < 30
+  );
+}
+
 export default function Trees() {
   const { scene } = useGLTF(TREES_PATH);
 
-  // Extract all unique child meshes from the tree model
   const meshes = useMemo(() => {
     const list: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
-    scene.traverse((child: any) => {
-      if (child.isMesh && child.geometry && child.material) {
-        list.push({
-          geometry: child.geometry,
-          material: child.material,
-        });
+    scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.geometry && mesh.material) {
+          list.push({
+            geometry: mesh.geometry,
+            material: Array.isArray(mesh.material) ? mesh.material[0] : mesh.material,
+          });
+        }
       }
     });
     return list;
   }, [scene]);
 
-  // Generate lush sidewalk trees along both banks with safe clearance from the road
   const treeTransforms = useMemo<TreeTransform[]>(() => {
     const list: TreeTransform[] = [];
 
-    // ── 1. CONTINUOUS AVENUE TREES (Left Bank: X ∈ [-112, -116] | Right Bank: X ∈ [112, 116]) ──
+    // 1. Avenue trees along both banks, clearing +-30u in front of each destination facade
     const zStart = 260;
     const zEnd = -380;
     const spacing = 34;
@@ -41,42 +55,37 @@ export default function Trees() {
       const z = zStart - i * spacing;
       const seed = (i * 9301 + 49297) % 233280;
       const rnd = seed / 233280;
-      const scaleBase = 0.24 + rnd * 0.08; // Natural scale between 0.24 and 0.32
+      const scaleBase = 0.24 + rnd * 0.07;
       const yaw = rnd * Math.PI * 2;
 
-      // Left Bank Tree (Road ends at X = -100; safe sidewalk at X = -112 to -115)
-      list.push({
-        position: [-112 - (rnd > 0.5 ? 3 : 0), 0.5, z + (rnd - 0.5) * 6],
-        rotation: [-Math.PI / 2, 0, yaw],
-        scale: [scaleBase, scaleBase, scaleBase],
-      });
+      if (!isInsidePlazaOpening(-1, z)) {
+        list.push({
+          position: [-112 - (rnd > 0.5 ? 3 : 0), 0.5, z + (rnd - 0.5) * 5],
+          rotation: [-Math.PI / 2, 0, yaw],
+          scale: [scaleBase, scaleBase, scaleBase],
+        });
+      }
 
-      // Right Bank Tree (Road ends at X = +100; safe sidewalk at X = +112 to +115)
-      const rightYaw = (yaw + 1.6) % (Math.PI * 2);
-      list.push({
-        position: [112 + (rnd > 0.5 ? 3 : 0), 0.5, z + (0.5 - rnd) * 6],
-        rotation: [-Math.PI / 2, 0, rightYaw],
-        scale: [scaleBase * 0.95, scaleBase * 0.95, scaleBase * 0.95],
-      });
+      if (!isInsidePlazaOpening(1, z)) {
+        const rightYaw = (yaw + 1.6) % (Math.PI * 2);
+        list.push({
+          position: [112 + (rnd > 0.5 ? 3 : 0), 0.5, z + (0.5 - rnd) * 5],
+          rotation: [-Math.PI / 2, 0, rightYaw],
+          scale: [scaleBase * 0.95, scaleBase * 0.95, scaleBase * 0.95],
+        });
+      }
     }
 
-    // ── 2. PLAZA ACCENT CLUSTERS (Backdrop foliage behind destination buildings) ──
-    const plazas = [
-      { side: -1, z: 50 },   // Overview (Left)
-      { side: 1, z: -80 },   // Projects (Right)
-      { side: -1, z: -260 }, // Skills (Left)
-      { side: 1, z: -340 },  // Experience (Right)
-    ];
-
-    plazas.forEach(({ side, z }, idx) => {
-      const baseX = side * 122; // Safely behind the sidewalk line
+    // 2. Symmetrical framing trees flanking each destination plaza at z +- 32
+    DESTINATION_PLAZAS.forEach(({ side, z }, idx) => {
+      const flankX = side * 114;
       list.push({
-        position: [baseX, 0.5, z - 14],
+        position: [flankX, 0.5, z - 32],
         rotation: [-Math.PI / 2, 0, idx * 1.3],
-        scale: [0.28, 0.28, 0.28],
+        scale: [0.27, 0.27, 0.27],
       });
       list.push({
-        position: [baseX + side * 6, 0.5, z + 14],
+        position: [flankX, 0.5, z + 32],
         rotation: [-Math.PI / 2, 0, idx * 2.1 + 0.8],
         scale: [0.26, 0.26, 0.26],
       });

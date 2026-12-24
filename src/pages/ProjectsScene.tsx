@@ -3,35 +3,41 @@ import { useGLTF, useTexture, Stars, Clone } from "@react-three/drei";
 import * as THREE from "three";
 import ShishWindow from "../components/ShishWindow";
 import InfoCard from "../components/InfoCard";
+import { PROJECTS_DATA } from "../data/portfolioData";
+import { prepareBuilding2Scene } from "../utils/prepareBuilding2";
 
-// ══════════════════════════════════════════════════════════════
-// 🏗️ PROJECTS SCENE (BUILDING 2 SHOWCASE WITH 8 PROJECT GRID)
-// ══════════════════════════════════════════════════════════════
 const BUILDING_2_PATH = "/3d-models/building_2.glb";
-const SIGN_TEXTURE_PATH = "/projects-sign.png";
+const SIGN_TEXTURE_PATH = "/projects-sign.webp";
 
 function GitHubLink({ url }: { url: string }) {
   return (
-    <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid rgba(212, 175, 55, 0.25)" }}>
+    <div
+      style={{
+        marginTop: "14px",
+        paddingTop: "12px",
+        borderTop: "1px solid rgba(201, 169, 110, 0.2)",
+      }}
+    >
       <a
         href={url}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: "6px",
-          color: "#d4af37",
+          gap: "8px",
+          color: "#c9a96e",
           textDecoration: "none",
-          fontSize: "14px",
-          fontWeight: 600,
-          letterSpacing: "0.5px",
+          fontSize: "11.5px",
+          fontWeight: 500,
+          letterSpacing: "0.2em",
+          textTransform: "uppercase",
           transition: "color 0.2s ease",
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "#fef08a")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "#d4af37")}
+        onMouseEnter={(e) => (e.currentTarget.style.color = "#e5cfa0")}
+        onMouseLeave={(e) => (e.currentTarget.style.color = "#c9a96e")}
       >
-        <span>CODE REPOSITORY</span>
+        <span>View Repository</span>
         <span>↗</span>
       </a>
     </div>
@@ -49,202 +55,155 @@ export default function ProjectsScene() {
     }
   });
 
-  // Enhance building materials with moonlight specular highlights
   useEffect(() => {
-    scene.traverse((child: any) => {
-      if (child.isMesh && child.material) {
-        const mat = Array.isArray(child.material)
-          ? child.material[0]
-          : child.material;
-        if (mat) {
-          mat.roughness = 0.5;
-          mat.metalness = 0.2;
-        }
-      }
-    });
+    prepareBuilding2Scene(scene);
   }, [scene]);
 
   return (
     <>
-      <color attach="background" args={["#030712"]} />
+      <color attach="background" args={["#02050d"]} />
 
-      {/* Atmospheric Midnight Stars */}
       <Stars
         radius={200}
         depth={60}
-        count={2500}
-        factor={3.5}
-        saturation={0.5}
+        count={1800}
+        factor={3.4}
+        saturation={0.35}
         fade
-        speed={0.8}
+        speed={0.55}
       />
 
-      {/* ── COZY WARM LIGHTING RIG ── */}
-      <ambientLight intensity={0.85} color="#bae6fd" />
-      <directionalLight position={[0, 50, 30]} intensity={2.6} color="#fef3c7" />
-      <directionalLight position={[-25, 35, 15]} intensity={1.5} color="#38bdf8" />
-      <directionalLight position={[25, 35, 15]} intensity={1.5} color="#fbbf24" />
+      {/* Nocturnal Architectural Chiaroscuro Rig */}
+      <hemisphereLight args={["#36527a", "#1c120a", 0.38]} />
+      <directionalLight position={[18, -12, 34]} intensity={2.1} color="#ffb969" />
+      <directionalLight position={[-32, 48, 14]} intensity={1.15} color="#a9c6eb" />
+      <pointLight
+        position={[0, 26, 22]}
+        intensity={28}
+        distance={95}
+        color="#ff9f45"
+        decay={1.8}
+      />
 
-      {/* Warm Golden Facade Point Lights */}
-      <pointLight position={[0, 60, 20]} intensity={30} distance={120} color="#fbbf24" decay={1.8} />
-      <pointLight position={[0, 32, 15]} intensity={25} distance={100} color="#fbbf24" decay={1.8} />
-      <pointLight position={[-18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-      <pointLight position={[18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-
-      {/* ── 3D BUILDING 2 FACADE ── */}
+      {/* 3D Building 2 Facade */}
       <group position={[-20, 14, -3.5]}>
         <group rotation={[0, -Math.PI / 2, 0]}>
           <Clone object={scene} scale={[19, 19, 19]} />
         </group>
       </group>
 
-      {/* ── THE ROOF SIGNBOARD ── */}
-      <group position={[0, 42.5, 15]}>
-        {/* The Textured Sign Image */}
-        <mesh position={[1.1, 11, 0.16]}>
-          <planeGeometry args={[39.5, 5.1]} />
-          <meshStandardMaterial
-            map={signTexture}
-            roughness={0.4}
-            metalness={0.3}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
+      {/* Flush Roof Signboard (clears top HUD bar cleanly) */}
+      <mesh position={[0, 52.0, 15.16]}>
+        <planeGeometry args={[36, 4.6]} />
+        <meshStandardMaterial
+          map={signTexture}
+          roughness={0.55}
+          metalness={0.12}
+        />
+      </mesh>
 
-      {/* ── 8 PROJECT SHISH WINDOWS (2 COLUMNS x 4 ROWS) ── */}
+      {/* 9 Project Shish Windows (Symmetrical 3x3 Facade Grid centered on X=0) */}
       <group name="projects-windows-container">
-        {/* ── ROW 1 ── */}
-        {/* WINDOW 1: NURSERYLINK */}
-        <ShishWindow position={[-12, 47, 15]} title="NURSERYLINK" width={16} height={8} scale={0.7}>
-          <InfoCard title="NurseryLink">
-            <p style={{ margin: "0 0 10px 0" }}>
-              High-performance SaaS platform engineered to streamline nursery administration and family engagement.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> React, Vite, TypeScript, Node.js, PostgreSQL, Prisma
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Architected a strict RBAC routing system with three isolated, secure portals and zero-latency Optimistic UI.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/NurseryLink" />
-          </InfoCard>
-        </ShishWindow>
+        {PROJECTS_DATA.map((project) => (
+          <ShishWindow
+            key={project.id}
+            position={project.position}
+            title={project.windowTitle}
+            width={16}
+            height={8}
+            scale={0.7}
+            featured={project.featured}
+          >
+            <InfoCard
+              title={project.title}
+              eyebrow={project.badge ?? project.subtitle}
+              compact={Boolean(project.metrics)}
+            >
+              <p style={{ margin: "0 0 12px 0" }}>{project.description}</p>
 
-        {/* WINDOW 2: 3D PORTFOLIO */}
-        <ShishWindow position={[13.5, 47, 15]} title="3D PORTFOLIO" width={16} height={8} scale={0.7}>
-          <InfoCard title="Immersive Portfolio">
-            <p style={{ margin: "0 0 10px 0" }}>
-              An interactive, physics-driven 3D web experience mapping professional engineering history to an authentic Cairo night scene.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> React Three Fiber, WebGL, Drei, React Spring
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Engineered custom 3D mechanical shaders, interactive physics, and decoupled cinematic UI overlays.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/Ahmed-Elnaggar-Portfolio" />
-          </InfoCard>
-        </ShishWindow>
+              {project.metrics && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, 1fr)",
+                    margin: "0 0 14px 0",
+                    borderTop: "1px solid rgba(201, 169, 110, 0.24)",
+                    borderBottom: "1px solid rgba(201, 169, 110, 0.24)",
+                    background: "rgba(201, 169, 110, 0.03)",
+                  }}
+                >
+                  {project.metrics.map((m, idx) => (
+                    <div
+                      key={m.label}
+                      style={{
+                        textAlign: "center",
+                        padding: "9px 6px",
+                        borderRight:
+                          idx < project.metrics!.length - 1
+                            ? "1px solid rgba(201, 169, 110, 0.16)"
+                            : "none",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontFamily: "'Cormorant Garamond', Georgia, serif",
+                          fontSize: "21px",
+                          fontWeight: 500,
+                          color: "#e5cfa0",
+                          lineHeight: 1.15,
+                        }}
+                      >
+                        {m.value}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "9.5px",
+                          color: "#a69f93",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.18em",
+                          marginTop: "3px",
+                        }}
+                      >
+                        {m.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-        {/* ── ROW 2 ── */}
-        {/* WINDOW 3: PEERSPACE */}
-        <ShishWindow position={[-12, 39, 15]} title="PEERSPACE" width={16} height={8} scale={0.7}>
-          <InfoCard title="PeerSpace">
-            <p style={{ margin: "0 0 10px 0" }}>
-              Full-stack academic collaboration platform connecting students and instructors with real-time communication.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> TypeScript, React, Next.js, Node.js, REST APIs
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Implemented intelligent engagement analytics and dynamic dashboards for course management.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/PeerSpace" />
-          </InfoCard>
-        </ShishWindow>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px",
+                  marginBottom: "12px",
+                }}
+              >
+                {project.tools.map((tool) => (
+                  <span
+                    key={tool}
+                    style={{
+                      padding: "3px 9px",
+                      borderRadius: "2px",
+                      fontSize: "12px",
+                      color: "#e5cfa0",
+                      background: "rgba(201, 169, 110, 0.06)",
+                      border: "1px solid rgba(201, 169, 110, 0.24)",
+                    }}
+                  >
+                    {tool}
+                  </span>
+                ))}
+              </div>
 
-        {/* WINDOW 4: BITBOY */}
-        <ShishWindow position={[13.5, 39, 15]} title="BITBOY" width={16} height={8} scale={0.7}>
-          <InfoCard title="Bitboy">
-            <p style={{ margin: "0 0 10px 0" }}>
-              Custom handheld gaming console powered by the STM32 microcontroller with retro game emulation.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> ARM Assembly, C, STM32, Embedded Systems
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Implemented TFT display config and a Dino game in ARM assembly, meticulously optimizing embedded memory.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/Bitboy" />
-          </InfoCard>
-        </ShishWindow>
-
-        {/* ── ROW 3 ── */}
-        {/* WINDOW 5: TRI-TRACK */}
-        <ShishWindow position={[-12, 31, 15]} title="TRI-TRACK" width={16} height={8} scale={0.7}>
-          <InfoCard title="TRI-TRACK">
-            <p style={{ margin: "0 0 10px 0" }}>
-              Mobile application for real-time subject tracking, automated audio transcription, and PDF summarization.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> Flutter, YOLOv8 (TFLite), FFmpeg, ESP32
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Engineered an auto-framing Pan/Tilt physical gimbal steered via UDP based on edge ML inference.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/app-Tri-track" />
-          </InfoCard>
-        </ShishWindow>
-
-        {/* WINDOW 6: OS SCHEDULER */}
-        <ShishWindow position={[13.5, 31, 15]} title="OS SCHEDULER" width={16} height={8} scale={0.7}>
-          <InfoCard title="OS Scheduler">
-            <p style={{ margin: "0 0 10px 0" }}>
-              Custom operating system process scheduler handling process states, context switching, and resource allocation.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> C/C++, Systems Programming
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Architected robust FSM logic for prioritization and seamless process life-cycle management.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/os-process-scheduler" />
-          </InfoCard>
-        </ShishWindow>
-
-        {/* ── ROW 4 ── */}
-        {/* WINDOW 7: MONOPOLY */}
-        <ShishWindow position={[0.8, 35, 15]} title="MONOPOLY" width={16} height={8} scale={0.7}>
-          <InfoCard title="Snake & Ladders Monopoly">
-            <p style={{ margin: "0 0 10px 0" }}>
-              A console-based implementation of a board game designed to master core software architecture.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> C++, OOP, Design Patterns
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Heavily utilized inheritance, polymorphism, and encapsulation for highly modular game mechanics.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/Monopoly-Ladder-and-Snake" />
-          </InfoCard>
-        </ShishWindow>
-
-        {/* WINDOW 8: ELEVATOR */}
-        <ShishWindow position={[0.8, 42, 15]} title="ELEVATOR" width={16} height={8} scale={0.7}>
-          <InfoCard title="10-Floor Elevator">
-            <p style={{ margin: "0 0 10px 0" }}>
-              Hardware controller logic with intelligent request prioritization and safety interlocks for a 10-floor system.
-            </p>
-            <p style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#a3b8b5" }}>
-              <strong>Tools:</strong> VHDL, FPGA (DE1-CV), Digital Logic, ModelSim
-            </p>
-            <p style={{ margin: 0, fontSize: "14px", fontStyle: "italic" }}>
-              <strong>Highlight:</strong> Designed FSM-based logic, developed self-checking testbenches, and completed full hardware integration.
-            </p>
-            <GitHubLink url="https://github.com/The-Naggar/Elevator" />
-          </InfoCard>
-        </ShishWindow>
+              <p style={{ margin: 0, fontSize: "13.5px", color: "#a69f93", lineHeight: 1.6 }}>
+                <strong style={{ color: "#f2ece1", fontWeight: 500 }}>Key Result:</strong>{" "}
+                {project.highlight}
+              </p>
+              <GitHubLink url={project.githubUrl} />
+            </InfoCard>
+          </ShishWindow>
+        ))}
       </group>
     </>
   );

@@ -1,29 +1,26 @@
-import { useEffect } from "react";
-import { useSceneStore, DOCKS } from "../utils/useSceneStore";
+import { useEffect, useCallback, useState } from "react";
+import { useSceneStore } from "../utils/useSceneStore";
+import { DESTINATIONS } from "../data/portfolioData";
 
 export default function DockPrompt() {
+  const hasEntered = useSceneStore((state) => state.hasEntered);
   const currentScene = useSceneStore((state) => state.currentScene);
   const activeTrigger = useSceneStore((state) => state.activeTrigger);
-  const setCurrentScene = useSceneStore((state) => state.setCurrentScene);
+  const dockingTarget = useSceneStore((state) => state.dockingTarget);
+  const setDockingTarget = useSceneStore((state) => state.setDockingTarget);
+  const [hovered, setHovered] = useState(false);
 
-  const handleDockEnter = () => {
-    if (!activeTrigger) return;
-    const dock = DOCKS.find((d) => d.id === activeTrigger);
-    if (dock) {
-      const currentRot = useSceneStore.getState().savedBoatTransform.rotationY;
-      useSceneStore.getState().setBoatTransform({
-        position: [dock.pos[0], 3.5, dock.pos[2]],
-        rotationY: currentRot,
-      });
-    }
-    setCurrentScene(activeTrigger);
-  };
+  const handleDockEnter = useCallback(() => {
+    if (!activeTrigger || dockingTarget) return;
+    // Trigger cinematic disembark & Corniche walk-to-building sequence
+    setDockingTarget(activeTrigger);
+  }, [activeTrigger, dockingTarget, setDockingTarget]);
 
-  // Attach keydown listener for [E] or [Enter]
   useEffect(() => {
-    if (!activeTrigger || currentScene !== "river") return;
+    if (!hasEntered || !activeTrigger || currentScene !== "river" || dockingTarget) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (useSceneStore.getState().isMapOpen) return;
       if (
         e.key === "e" ||
         e.key === "E" ||
@@ -39,124 +36,163 @@ export default function DockPrompt() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [activeTrigger, currentScene, setCurrentScene]);
+  }, [hasEntered, activeTrigger, currentScene, dockingTarget, handleDockEnter]);
 
-  if (!activeTrigger || currentScene !== "river") {
+  if (!hasEntered || !activeTrigger || currentScene !== "river" || dockingTarget) {
     return null;
   }
 
-  const dock = DOCKS.find((d) => d.id === activeTrigger);
-  const dockTitle = dock ? dock.title : "Dock Area";
+  const dest = DESTINATIONS.find((d) => d.id === activeTrigger);
+  const numeral = dest ? dest.num : "01";
+  const label = dest ? dest.shortLabel : "Destination";
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={handleDockEnter}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="cairo-corners"
       style={{
         position: "fixed",
-        bottom: "42px",
-        left: "50%",
-        transform: "translateX(-50%)",
+        bottom: "max(30px, env(safe-area-inset-bottom))",
+        left: 0,
+        right: 0,
+        margin: "0 auto",
+        width: "fit-content",
         zIndex: 1000,
         display: "flex",
         alignItems: "center",
-        gap: "18px",
-        background: "rgba(13, 40, 37, 0.92)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        border: "1.5px solid #d4af37",
-        borderRadius: "14px",
-        padding: "16px 28px",
-        color: "#f8f5f0",
-        boxShadow:
-          "0 20px 50px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.25)",
-        animation: "dockFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        gap: "20px",
+        background: hovered
+          ? "rgba(12, 17, 26, 0.9)"
+          : "rgba(7, 11, 18, 0.78)",
+        backdropFilter: "blur(18px)",
+        WebkitBackdropFilter: "blur(18px)",
+        border: hovered
+          ? "1px solid rgba(201, 169, 110, 0.56)"
+          : "1px solid rgba(201, 169, 110, 0.32)",
+        borderRadius: "2px",
+        padding: "13px 24px",
+        color: "#f2ece1",
+        boxShadow: "0 20px 50px rgba(0, 0, 0, 0.75)",
         userSelect: "none",
         cursor: "pointer",
+        transition: "border-color 0.25s ease, background 0.25s ease",
+        animation: "fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       }}
-      onClick={handleDockEnter}
     >
-      <style>{`
-        @keyframes dockFadeIn {
-          from {
-            opacity: 0;
-            transform: translate(-50%, 15px) scale(0.96);
-          }
-          to {
-            opacity: 1;
-            transform: translate(-50%, 0) scale(1);
-          }
-        }
-        @keyframes pulseKey {
-          0%, 100% {
-            box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4);
-          }
-          50% {
-            box-shadow: 0 0 0 6px rgba(212, 175, 55, 0);
-          }
-        }
-      `}</style>
+      <span className="cairo-corner cairo-corner-tl" aria-hidden="true" />
+      <span className="cairo-corner cairo-corner-tr" aria-hidden="true" />
+      <span className="cairo-corner cairo-corner-bl" aria-hidden="true" />
+      <span className="cairo-corner cairo-corner-br" aria-hidden="true" />
 
-      {/* Keyboard Prompt Badge */}
-      <div
+      {/* Column 1: Editorial Numeral */}
+      <span
+        style={{
+          fontFamily: "'Cormorant Garamond', Georgia, serif",
+          fontStyle: "italic",
+          fontSize: "28px",
+          fontWeight: 500,
+          color: "#c9a96e",
+          lineHeight: 1,
+        }}
+      >
+        {numeral}
+      </span>
+
+      <span
+        aria-hidden="true"
+        style={{
+          width: "1px",
+          height: "28px",
+          background: "rgba(201, 169, 110, 0.22)",
+        }}
+      />
+
+      {/* Column 2: Title Stack */}
+      <span
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: "2px",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif",
+            fontSize: "9.5px",
+            fontWeight: 500,
+            letterSpacing: "0.24em",
+            textTransform: "uppercase",
+            color: "#a69f93",
+          }}
+        >
+          Mooring Approach
+        </span>
+        <span
+          style={{
+            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            fontSize: "21px",
+            fontWeight: 500,
+            color: "#f2ece1",
+            lineHeight: 1.15,
+          }}
+        >
+          The {label}
+        </span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        style={{
+          width: "1px",
+          height: "28px",
+          background: "rgba(201, 169, 110, 0.22)",
+        }}
+      />
+
+      {/* Column 3: Quiet Moor Action + Bare Key Square */}
+      <span
         style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
-          minWidth: "38px",
-          height: "38px",
-          padding: "0 10px",
-          background: "linear-gradient(135deg, #1e3a34 0%, #0d2825 100%)",
-          border: "1.5px solid #fbbf24",
-          borderRadius: "8px",
-          color: "#fbbf24",
-          fontWeight: 800,
-          fontSize: "16px",
-          fontFamily: "monospace",
-          letterSpacing: "1px",
-          animation: "pulseKey 2s infinite",
+          gap: "10px",
+          fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif",
+          fontSize: "10.5px",
+          fontWeight: 500,
+          letterSpacing: "0.2em",
+          textTransform: "uppercase",
+          color: "#e5cfa0",
         }}
       >
-        E
-      </div>
-
-      {/* Dock Title Information */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+        <span>Moor</span>
         <span
           style={{
-            fontSize: "12px",
-            letterSpacing: "2px",
-            textTransform: "uppercase",
-            color: "#a3b8b5",
-            fontWeight: 600,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "22px",
+            height: "22px",
+            border: "1px solid rgba(201, 169, 110, 0.38)",
+            borderRadius: "2px",
+            fontSize: "10px",
+            color: "#f2ece1",
           }}
         >
-          Approaching Dock
+          E
         </span>
         <span
           style={{
-            fontSize: "22px",
-            fontFamily: '"Aref Ruqaa", "Georgia", serif',
-            color: "#f8f5f0",
-            letterSpacing: "0.5px",
+            display: "inline-block",
+            transition: "transform 0.22s ease",
+            transform: hovered ? "translateX(3px)" : "translateX(0)",
           }}
         >
-          {dockTitle}
+          →
         </span>
-      </div>
-
-      {/* Action CTA */}
-      <div
-        style={{
-          marginLeft: "12px",
-          paddingLeft: "16px",
-          borderLeft: "1px solid rgba(212, 175, 55, 0.3)",
-          color: "#d4af37",
-          fontSize: "14px",
-          fontWeight: 600,
-          letterSpacing: "1px",
-        }}
-      >
-        PRESS [E] OR CLICK TO DOCK ➔
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }

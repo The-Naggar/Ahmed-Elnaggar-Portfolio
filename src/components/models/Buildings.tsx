@@ -1,22 +1,20 @@
 import { useGLTF, Clone } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import {
+  prepareBuilding2Scene,
+  calibrateBuildingMaterial,
+} from "../../utils/prepareBuilding2";
 
 const BUILDING_1_PATH = "/3d-models/building_1.glb";
 const BUILDING_2_PATH = "/3d-models/building_2.glb";
 
-// ══════════════════════════════════════════════════════════════
-// 🎨 PROCEDURAL 2D SIGNBOARD TEXTURE GENERATOR
-// Matches exact reference image: high-contrast serif typography,
-// double border, skyline graphic, and custom background themes.
-// ══════════════════════════════════════════════════════════════
+// Unified Nocturnal Cairo Architectural Brass & Obsidian/Deep-Teal Plaque
 function createSignTexture(
   prefix: string,
   title: string,
   num: string,
-  baseColor: string,
-  darkColor: string,
-  accentColor: string
+  crestColor: string
 ): THREE.CanvasTexture {
   const width = 1200;
   const height = 220;
@@ -25,108 +23,68 @@ function createSignTexture(
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
 
-  // 1. Dark outer border / frame
-  ctx.fillStyle = "#0d1117";
+  ctx.fillStyle = "#06090f";
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Main Background with Gradient (replacing red with building's theme)
   const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, darkColor);
-  grad.addColorStop(0.5, baseColor);
-  grad.addColorStop(1, darkColor);
+  grad.addColorStop(0, "#091318");
+  grad.addColorStop(0.5, "#112126");
+  grad.addColorStop(1, "#091318");
   ctx.fillStyle = grad;
   ctx.fillRect(8, 8, width - 16, height - 16);
 
-  // 3. Subtle Halftone / Matrix Grid Texture
-  ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-  for (let x = 12; x < width - 12; x += 10) {
-    for (let y = 12; y < height - 12; y += 8) {
-      ctx.fillRect(x, y, 4, 2);
-    }
-  }
+  ctx.strokeStyle = "rgba(201, 169, 110, 0.72)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(14, 14, width - 28, height - 28);
+  ctx.strokeStyle = "rgba(201, 169, 110, 0.25)";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(22, 22, width - 44, height - 44);
 
-  // 4. White City Skyline / Silhouette along bottom (matching reference image)
-  ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+  ctx.fillStyle = crestColor;
   ctx.beginPath();
-  ctx.moveTo(12, height - 10);
-  const skylineHeights = [
-    25, 45, 20, 60, 35, 50, 75, 40, 65, 30, 80, 50, 35, 70, 45, 90, 60, 40, 75, 50, 30, 60, 40, 20,
-  ];
-  const step = (width - 24) / (skylineHeights.length - 1);
-  skylineHeights.forEach((h, i) => {
-    const x = 12 + i * step;
-    ctx.lineTo(x, height - 10 - h);
-    ctx.lineTo(x + step * 0.7, height - 10 - h);
-  });
-  ctx.lineTo(width - 12, height - 10);
-  ctx.closePath();
+  ctx.arc(54, height / 2, 6, 0, Math.PI * 2);
   ctx.fill();
 
-  // 5. Crisp Double Frame Border
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(14, 14, width - 28, height - 28);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(18, 18, width - 36, height - 36);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 2;
 
-  // 6. Typography - High Contrast Bold Serif (Matching exact "THE LOOP 125" look)
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetX = 3;
-  ctx.shadowOffsetY = 3;
-
-  // Prefix (e.g. "THE")
-  ctx.font = "italic 700 32px 'Playfair Display', 'Cinzel', 'Bodoni MT', 'Didot', 'Georgia', serif";
+  ctx.font = "italic 500 30px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillStyle = "#c9a96e";
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  ctx.fillText(prefix, 45, 42);
+  ctx.fillText(prefix, 84, 42);
 
-  // Main Title (e.g. "OVERVIEW", "PROJECTS", "SKILLS", "EXPERIENCE")
-  ctx.font = "900 95px 'Playfair Display', 'Cinzel', 'Bodoni MT', 'Didot', 'Georgia', serif";
+  ctx.font = "600 84px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillStyle = "#f2ece1";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(title, 135, height / 2 + 6);
+  ctx.fillText(title, 178, height / 2 + 6);
 
-  // Number Badge on Right (e.g. "01", "02", "03", "04")
-  ctx.font = "900 90px 'Playfair Display', 'Cinzel', 'Bodoni MT', 'Didot', 'Georgia', serif";
+  ctx.font = "italic 500 78px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillStyle = "#c9a96e";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  ctx.fillText(num, width - 45, height / 2 + 6);
-
-  // Corner Accents / Rivets
-  ctx.fillStyle = accentColor;
-  [
-    [18, 18],
-    [width - 18, 18],
-    [18, height - 18],
-    [width - 18, height - 18],
-  ].forEach(([cx, cy]) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
+  ctx.fillText(num, width - 52, height / 2 + 6);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 }
 
-// ══════════════════════════════════════════════════════════════
-// 🏢 LABELED BUILDING WRAPPER (Building + 2D Signboard Panel)
-// ══════════════════════════════════════════════════════════════
 interface LabeledBuildingProps {
   modelScene: THREE.Object3D;
   position: [number, number, number];
   rotation: [number, number, number];
   scale: [number, number, number];
   signTexture: THREE.CanvasTexture;
-  signPosition: [number, number, number];
-  signRotation?: [number, number, number];
+  signLocalPos: [number, number, number];
+  signLocalRot: [number, number, number];
   signSize: [number, number];
-  children?: React.ReactNode;
+  uplightWorldPos: [number, number, number];
 }
 
 function LabeledBuilding({
@@ -135,28 +93,35 @@ function LabeledBuilding({
   rotation,
   scale,
   signTexture,
-  signPosition,
-  signRotation,
+  signLocalPos,
+  signLocalRot,
   signSize,
+  uplightWorldPos,
 }: LabeledBuildingProps) {
   return (
-    <group position={position} rotation={rotation}>
-      {/* 1. The Building Model */}
-      <Clone object={modelScene} scale={scale} />
+    <group>
+      <group position={position} rotation={rotation}>
+        <Clone object={modelScene} scale={scale} />
+        <mesh position={signLocalPos} rotation={signLocalRot}>
+          <planeGeometry args={signSize} />
+          <meshStandardMaterial
+            map={signTexture}
+            emissiveMap={signTexture}
+            emissive="#efe6d5"
+            emissiveIntensity={1.1}
+            roughness={0.4}
+            metalness={0.15}
+          />
+        </mesh>
+      </group>
 
-      {/* 2. Integrated 2D Signboard Rectangle (Bloom-reactive emissive) */}
-      <mesh position={signPosition} rotation={signRotation || [0, 0, 0]}>
-        <planeGeometry args={signSize} />
-        <meshStandardMaterial
-          map={signTexture}
-          emissiveMap={signTexture}
-          emissive="#ffffff"
-          emissiveIntensity={2.2}
-          roughness={0.25}
-          metalness={0.1}
-          toneMapped={false}
-        />
-      </mesh>
+      <pointLight
+        position={uplightWorldPos}
+        intensity={24}
+        distance={78}
+        decay={1.8}
+        color="#ffb463"
+      />
     </group>
   );
 }
@@ -165,109 +130,90 @@ export default function Buildings() {
   const b1 = useGLTF(BUILDING_1_PATH);
   const b2 = useGLTF(BUILDING_2_PATH);
 
-  // Generate the 4 2D Signboard Textures matching the exact reference style
   const overviewSign = useMemo(
-    () => createSignTexture("THE", "OVERVIEW", "01", "#0284c7", "#082f49", "#38bdf8"),
+    () => createSignTexture("THE", "OVERVIEW", "01", "#8fb3c9"),
     []
   );
   const projectsSign = useMemo(
-    () => createSignTexture("THE", "PROJECTS", "02", "#c026d3", "#4a044e", "#f472b6"),
+    () => createSignTexture("THE", "PROJECTS", "02", "#d99b4e"),
     []
   );
   const skillsSign = useMemo(
-    () => createSignTexture("THE", "SKILLS", "03", "#059669", "#064e3b", "#34d399"),
+    () => createSignTexture("THE", "SKILLS", "03", "#7da68d"),
     []
   );
   const experienceSign = useMemo(
-    () => createSignTexture("THE", "EXPERIENCE", "04", "#d97706", "#451a03", "#fbbf24"),
+    () => createSignTexture("THE", "EXPERIENCE", "04", "#c88a55"),
     []
   );
 
-  // Hide the background skyscraper / tower meshes from building_2 so only the brick building displays
-  useMemo(() => {
-    b2.scene.traverse((child: any) => {
-      if (child.isMesh) {
-        if (
-          ["Object_9", "Object_11", "Object_59"].includes(child.name) ||
-          ["Object_9", "Object_11", "Object_59"].includes(child.geometry?.name)
-        ) {
-          child.visible = false;
-        }
-        if (child.geometry) {
-          child.geometry.computeBoundingBox();
-          if (child.geometry.boundingBox && child.geometry.boundingBox.max.y > 2.0) {
-            child.visible = false;
-          }
-        }
-      }
-    });
-  }, [b2]);
-
-  // Enhance building materials so they catch moonlight and architectural illumination
   useEffect(() => {
-    [b1.scene, b2.scene].forEach((scene) => {
-      scene.traverse((child: any) => {
-        if (child.isMesh && child.material) {
-          const mat = Array.isArray(child.material)
-            ? child.material[0]
-            : child.material;
-          if (mat) {
-            mat.roughness = 0.45;
-            mat.metalness = 0.25;
-          }
-        }
-      });
-    });
+    return () => {
+      overviewSign.dispose();
+      projectsSign.dispose();
+      skillsSign.dispose();
+      experienceSign.dispose();
+    };
+  }, [overviewSign, projectsSign, skillsSign, experienceSign]);
+
+  useEffect(() => {
+    calibrateBuildingMaterial(b1.scene, 0.74, 0.08);
+    prepareBuilding2Scene(b2.scene);
+    calibrateBuildingMaterial(b2.scene, 0.74, 0.08);
   }, [b1, b2]);
 
   return (
     <group>
-      {/* ── 1. OVERVIEW (Left Side, Closest: Z = +50) ── */}
+      {/* 01 OVERVIEW — Left Bank (Z = +85): sign anchored flush over building_1's native billboard */}
       <LabeledBuilding
         modelScene={b1.scene}
-        position={[-170, 0.5, 50]}
+        position={[-152, 0.5, 85]}
         rotation={[0, -Math.PI / 2, 0]}
-        scale={[0.38, 0.38, 0.38]}
+        scale={[0.42, 0.42, 0.42]}
         signTexture={overviewSign}
-        signPosition={[22, 80, -18]}
-        signRotation={[0, Math.PI / 2, 0]}
-        signSize={[37, 7]}
+        signLocalPos={[24.4, 88.4, -19.9]}
+        signLocalRot={[0, Math.PI / 2, 0]}
+        signSize={[41.5, 7.8]}
+        uplightWorldPos={[-112, 16, 85]}
       />
 
-      {/* ── 2. PROJECTS (Right Side: Z = -80) ── */}
+      {/* 02 PROJECTS — Right Bank (Z = -35): sign seated flush on building_2 parapet */}
       <LabeledBuilding
         modelScene={b2.scene}
-        position={[120, -10, -80]}
+        position={[136, -8, -35]}
         rotation={[0, -Math.PI / 2, 0]}
-        scale={[35, 35, 35]}
+        scale={[28, 28, 28]}
         signTexture={projectsSign}
-        signPosition={[20, 78, -40]}
-        signRotation={[0, Math.PI / 2, 0]}
-        signSize={[82, 11]}
+        signLocalPos={[16, 61.5, -32]}
+        signLocalRot={[0, Math.PI / 2, 0]}
+        signSize={[58, 8.2]}
+        uplightWorldPos={[108, 16, -35]}
       />
 
-      {/* ── 3. SKILLS (Left Side: Z = -210) ── */}
+      {/* 03 SKILLS — Left Bank (Z = -160): sign seated flush on building_2 parapet, well below Moon */}
       <LabeledBuilding
         modelScene={b2.scene}
-        position={[-130, -10, -260]}
+        position={[-136, -8, -160]}
         rotation={[0, Math.PI / 2, 0]}
-        scale={[35, 35, 35]}
+        scale={[28, 28, 28]}
         signTexture={skillsSign}
-        signPosition={[-62, 78, -40]}
-        signRotation={[0, -Math.PI / 2, 0]}
-        signSize={[82, 11]}
+        signLocalPos={[-50, 61.5, -32]}
+        signLocalRot={[0, -Math.PI / 2, 0]}
+        signSize={[58, 8.2]}
+        uplightWorldPos={[-108, 16, -160]}
       />
 
-      {/* ── 4. EXPERIENCE (Right Side, Closest to Tower: Z = -310) ── */}
+      {/* 04 EXPERIENCE — Right Bank (Z = -280): sign anchored flush over building_1's native billboard */}
       <LabeledBuilding
         modelScene={b1.scene}
-        position={[120, 0.5, -310]}
+        position={[150, 0.5, -280]}
         rotation={[0, -Math.PI / 2, 0]}
-        scale={[0.6, 0.6, 0.6]}
+        scale={[0.46, 0.46, 0.46]}
         signTexture={experienceSign}
-        signPosition={[35, 128, -27]}
-        signRotation={[0, Math.PI / 2, 0]}
-        signSize={[58, 8]}
+        signLocalPos={[26.8, 97.6, -21.8]}
+        signLocalRot={[0, Math.PI / 2, 0]}
+        signSize={[45.5, 8.6]}
+        uplightWorldPos={[112, 16, -280]}
       />
     </group>
   );

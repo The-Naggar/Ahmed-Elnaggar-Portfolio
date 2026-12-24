@@ -3,6 +3,7 @@
   src: url('/fonts/ArefRuqaa.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -10,23 +11,270 @@
   src: url('/fonts/ArefRuqaa-Bold.ttf') format('truetype');
   font-weight: bold;
   font-style: normal;
+  font-display: swap;
 }
 
-/* Global Reset for Full-Screen 3D Canvas */
-* {
+/* ── Zamalek / Downtown Cairo Midnight Monograph Tokens ── */
+:root {
+  --nile-void: #05080f;
+  --nile-glass: rgba(7, 11, 18, 0.72);
+  --nile-glass-strong: rgba(7, 11, 18, 0.86);
+  --nile-plaque: linear-gradient(168deg, rgba(14, 19, 28, 0.96) 0%, rgba(7, 10, 16, 0.98) 100%);
+  --brass: #c9a96e;
+  --brass-bright: #e5cfa0;
+  --brass-hairline: rgba(201, 169, 110, 0.24);
+  --brass-rule-active: rgba(201, 169, 110, 0.52);
+  --brass-rule-inner: rgba(201, 169, 110, 0.12);
+  --parchment: #f2ece1;
+  --body-ink: #d6cfc3;
+  --stone: #a69f93;
+  --umber: #6e685f;
+  --moon-silver: #9db4c8;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-arabic: 'Aref Ruqaa', serif;
+}
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html,
 body {
-  margin: 0;
-  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--nile-void);
+  color: var(--parchment);
+  font-family: var(--font-ui);
   overflow: hidden;
-  background-color: #020205;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
 }
 
 #root {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Subtle Aged-Brass Scrollbar */
+.nile-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 169, 110, 0.3) transparent;
+}
+
+.nile-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.nile-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nile-scroll::-webkit-scrollbar-thumb {
+  background: rgba(201, 169, 110, 0.3);
+  border-radius: 2px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 1.5px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+/* ── Architectural Corner Ticks (Cairo Exhibition Plaque Detail) ── */
+.cairo-corners {
+  position: relative;
+}
+
+.cairo-corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cairo-corner-tl {
+  top: 6px;
+  left: 6px;
+  border-top: 1px solid var(--brass-rule-active);
+  border-left: 1px solid var(--brass-rule-active);
+}
+
+.cairo-corner-tr {
+  top: 6px;
+  right: 6px;
+  border-top: 1px solid var(--brass-rule-active);
+  border-right: 1px solid var(--brass-rule-active);
+}
+
+.cairo-corner-bl {
+  bottom: 6px;
+  left: 6px;
+  border-bottom: 1px solid var(--brass-rule-active);
+  border-left: 1px solid var(--brass-rule-active);
+}
+
+.cairo-corner-br {
+  bottom: 6px;
+  right: 6px;
+  border-bottom: 1px solid var(--brass-rule-active);
+  border-right: 1px solid var(--brass-rule-active);
+}
+
+/* ── Shared HUD Hairline Button Hover ── */
+.cairo-hud-btn {
+  background: var(--nile-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--brass-hairline);
+  border-radius: 2px;
+  color: var(--parchment);
+  font-family: var(--font-ui);
+  transition: border-color 0.22s ease, background 0.22s ease, color 0.22s ease;
+  cursor: pointer;
+}
+
+.cairo-hud-btn:hover {
+  border-color: var(--brass-rule-active);
+  background: rgba(14, 19, 28, 0.88);
+  color: var(--brass-bright);
+}
+
+/* ── Animations ── */
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes nileShimmer {
+  0%, 100% { transform: translateX(-6%) scaleX(1); opacity: 0.4; }
+  50% { transform: translateX(6%) scaleX(1.05); opacity: 0.78; }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes veilFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Mobile Edition: Oiled Espresso-Walnut Egyptian Shish Shutter Cards ── */
+.shish-card-shell {
+  position: relative;
+  border-radius: 2px;
+  border: 1px solid var(--brass-hairline);
+  background: var(--nile-plaque);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.shish-card-shell[data-open="true"] {
+  border-color: var(--brass-rule-active);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+}
+
+.shish-card-shell[data-featured="true"] {
+  border-color: rgba(201, 169, 110, 0.48);
+}
+
+.shish-header-btn {
+  position: relative;
+  width: 100%;
+  min-height: 64px;
+  padding: 15px 16px;
+  background: transparent;
+  border: none;
+  color: var(--parchment);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fixed CSS repeating-linear-gradient: Oiled Dark Espresso-Walnut Timber Louvers */
+.shish-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(28, 19, 14, 0.96) 0px,
+    rgba(28, 19, 14, 0.96) 7px,
+    rgba(46, 32, 23, 0.96) 7px,
+    rgba(46, 32, 23, 0.96) 10px,
+    rgba(14, 10, 8, 0.98) 10px,
+    rgba(14, 10, 8, 0.98) 12px
+  );
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  z-index: 0;
+}
+
+.shish-door-left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 1px solid rgba(201, 169, 110, 0.24);
+}
+
+.shish-door-right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 1px solid rgba(201, 169, 110, 0.24);
+}
+
+.shish-card-shell[data-open="true"] .shish-door-left {
+  transform: rotateY(-102deg);
+  opacity: 0.14;
+}
+
+.shish-card-shell[data-open="true"] .shish-door-right {
+  transform: rotateY(102deg);
+  opacity: 0.14;
+}
+
+.shish-body-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shish-card-shell[data-open="true"] .shish-body-collapse {
+  grid-template-rows: 1fr;
+}
+
+.shish-body-inner {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shish-door,
+  .shish-body-collapse {
+    transition-duration: 0.01ms !important;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+  }
 }

@@ -1,5 +1,11 @@
 import { Suspense } from "react";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
+import {
+  EffectComposer,
+  Bloom,
+  ToneMapping,
+  Vignette,
+} from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import Environment from "./Environment";
 import Moon from "./models/Moon";
 import CairoTower from "./models/CairoTower";
@@ -16,62 +22,54 @@ export default function Scene() {
 
   return (
     <>
-      {/* Lighting, stars, fog & procedural River Nile */}
       <Suspense fallback={null}>
         <Environment />
       </Suspense>
 
-      {/* ── 3D Models with Granular Suspense Boundaries ── */}
-      {/* 1. Luminous Moon */}
       <Suspense fallback={null}>
         <Moon />
       </Suspense>
 
-      {/* 2. Cairo Tower Landmark */}
       <Suspense fallback={null}>
         <CairoTower />
       </Suspense>
 
-      {/* 3. Nile Boat Floating on the River */}
       <Suspense fallback={null}>
         <NileBoat />
       </Suspense>
 
-      {/* 4. Spatial Dock Triggers & 3D Buoy Markers */}
       <Suspense fallback={null}>
         <DockTriggers />
       </Suspense>
 
-      {/* 5. Corniche Streetlights */}
       <Suspense fallback={null}>
         <Streetlights />
       </Suspense>
 
-      {/* 6. Moving Highway Traffic */}
       <Suspense fallback={null}>
         <Traffic />
       </Suspense>
 
-      {/* 7. Destination Hub Buildings */}
       <Suspense fallback={null}>
         <Buildings />
       </Suspense>
 
-      {/* 8. Sidewalk Landscaping Trees */}
       <Suspense fallback={null}>
         <Trees />
       </Suspense>
 
-      {/* ── High-Performance Bloom Post-Processing Pipeline ── */}
+      {/* Single merged EffectPass: selective HDR bloom -> AgX filmic tone mapping -> optical vignette */}
       <EffectComposer enableNormalPass={false} multisampling={0}>
         <Bloom
           mipmapBlur
-          luminanceThreshold={0.55}
-          luminanceSmoothing={0.3}
-          intensity={1.25 * perfFactor}
+          luminanceThreshold={0.92}
+          luminanceSmoothing={0.22}
+          intensity={0.65 * perfFactor}
+          radius={0.68}
         />
+        <ToneMapping mode={ToneMappingMode.AGX} />
+        <Vignette eskil={false} offset={0.28} darkness={0.48} />
       </EffectComposer>
     </>
   );
 }
-

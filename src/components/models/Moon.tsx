@@ -1,112 +1,117 @@
-import { useGLTF } from "@react-three/drei";
+import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { MOON_POSITION, MOON_RADIUS } from "../../utils/sceneConstants";
 
-const MOON_PATH = "/3d-models/moon.glb";
+const NASA_COLOR_PATH = "/textures/nasa_moon_color.webp";
+const NASA_BUMP_PATH = "/textures/nasa_moon_bump.webp";
+
+// Three.js SphereGeometry places equirectangular u=0.5 (NASA 0 deg Prime Meridian, Near Side) on +X.
+// Rotating by -PI/2 aims +X down +Z (facing the boat with Mare Imbrium left, Mare Crisium right, Tycho bottom).
+// Adding yaw toward the Nile centerline (x=0, z=180) keeps the Near Side facing the boat straight-on.
+const AIM_YAW = Math.atan2(0 - MOON_POSITION[0], 180 - MOON_POSITION[2]);
+const BASE_ROT_Y = -Math.PI / 2 + AIM_YAW;
+const BASE_ROT_Z = -0.1;
+
+function createGlowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const gradient = ctx.createRadialGradient(128, 128, 22, 128, 128, 128);
+    gradient.addColorStop(0, "rgba(255, 244, 220, 0.92)");
+    gradient.addColorStop(0.28, "rgba(216, 230, 248, 0.48)");
+    gradient.addColorStop(0.58, "rgba(138, 180, 232, 0.14)");
+    gradient.addColorStop(1, "rgba(5, 12, 28, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 
 export default function Moon() {
-  const { scene } = useGLTF(MOON_PATH);
-  const moonGroupRef = useRef<THREE.Group>(null);
-  const coreRef = useRef<THREE.Group>(null);
+  const [colorMap, bumpMap] = useTexture(
+    [NASA_COLOR_PATH, NASA_BUMP_PATH],
+    (textures) => {
+      const [col, bmp] = textures as THREE.Texture[];
+      if (col) {
+        col.colorSpace = THREE.SRGBColorSpace;
+        col.anisotropy = 8;
+      }
+      if (bmp) {
+        bmp.anisotropy = 4;
+      }
+    }
+  );
+
+  const sphereRef = useRef<THREE.Mesh>(null);
+  const glowTexture = useMemo(() => createGlowTexture(), []);
 
   useEffect(() => {
-    scene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        if (mesh.material) {
-          const originalMat = mesh.material as THREE.MeshStandardMaterial;
-          // Keep original texture map from the GLB
-          const texture = originalMat.map;
+    return () => {
+      glowTexture.dispose();
+    };
+  }, [glowTexture]);
 
-          // Create a glowing lunar material that doesn't get swallowed by fog
-          const lunarMaterial = new THREE.MeshStandardMaterial({
-            map: texture,
-            emissive: new THREE.Color("#fff7db"),
-            emissiveMap: texture || null,
-            emissiveIntensity: 0.85,
-            roughness: 0.8,
-            metalness: 0.1,
-            fog: false, // Ensure moon is bright and clear across any fog distance
-          });
-
-          mesh.material = lunarMaterial;
-        }
-      }
-    });
-  }, [scene]);
-
-  // Subtle rotation to make the moon feel alive 
-  useFrame((_, delta) => {
-    if (coreRef.current) {
-      coreRef.current.rotation.y += delta * 0.06;
+  // Tidally locked to face the boat just as the Moon faces Earth (tiny realistic libration breath)
+  useFrame((state) => {
+    if (sphereRef.current) {
+      const t = state.clock.getElapsedTime();
+      sphereRef.current.rotation.y = BASE_ROT_Y + Math.sin(t * 0.18) * 0.018;
+      sphereRef.current.rotation.x = Math.cos(t * 0.14) * 0.01;
     }
   });
 
   return (
-    <group ref={moonGroupRef} position={[-60, 65, -400]}>
-      {/* Centered Lunar Sphere with Texture */}
-      <group ref={coreRef} position={[0, -18, 0]}>
-        <primitive
-          object={scene}
-          scale={[25, 25, 25]}
-        />
-      </group>
-
-      {/* Atmospheric Lunar Halo / Glow Aura */}
-      <mesh position={[0, 0, -2]}>
-        <planeGeometry args={[52, 52]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0.35}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
+    <group position={MOON_POSITION}>
+      {/* Authentic NASA LRO/LOLA Tidally-Locked Earth-Facing Lunar Sphere */}
+      <mesh ref={sphereRef} rotation={[0, BASE_ROT_Y, BASE_ROT_Z]}>
+        <sphereGeometry args={[MOON_RADIUS, 64, 64]} />
+        <meshStandardMaterial
+          map={colorMap}
+          bumpMap={bumpMap}
+          bumpScale={1.6}
+          emissive="#e8e2d5"
+          emissiveMap={colorMap}
+          emissiveIntensity={0.45}
+          roughness={0.94}
+          metalness={0.02}
           fog={false}
-          map={createGlowTexture()}
         />
       </mesh>
 
-      {/* Wider subtle atmospheric outer haze */}
-      <mesh position={[0, 0, -3]}>
-        <planeGeometry args={[110, 110]} />
+      {/* Concentric Inner Lunar Corona */}
+      <mesh position={[0, 0, -4]}>
+        <planeGeometry args={[MOON_RADIUS * 2.9, MOON_RADIUS * 2.9]} />
         <meshBasicMaterial
           transparent
-          opacity={0.15}
+          opacity={0.24}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           fog={false}
-          map={createGlowTexture()}
+          map={glowTexture}
         />
       </mesh>
 
-      {/* Moon Light Source casting luminescence across the sky and Nile */}
-      <pointLight
-        color="#e8f2ff"
-        intensity={4}
-        distance={350}
-        decay={1.2}
-      />
+      {/* Wider Midnight Atmospheric Haze */}
+      <mesh position={[0, 0, -8]}>
+        <planeGeometry args={[MOON_RADIUS * 5.2, MOON_RADIUS * 5.2]} />
+        <meshBasicMaterial
+          transparent
+          opacity={0.09}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          fog={false}
+          map={glowTexture}
+        />
+      </mesh>
     </group>
   );
 }
 
-// Generate procedural soft circular gradient for the moon halo
-function createGlowTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, "rgba(255, 250, 225, 1)");
-    gradient.addColorStop(0.2, "rgba(220, 235, 255, 0.7)");
-    gradient.addColorStop(0.5, "rgba(180, 215, 255, 0.25)");
-    gradient.addColorStop(1, "rgba(10, 30, 80, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  return texture;
-}
-
-useGLTF.preload(MOON_PATH);
+useTexture.preload(NASA_COLOR_PATH);
+useTexture.preload(NASA_BUMP_PATH);

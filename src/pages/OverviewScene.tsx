@@ -3,12 +3,11 @@ import { useGLTF, useTexture, Stars, Clone } from "@react-three/drei";
 import * as THREE from "three";
 import ShishWindow from "../components/ShishWindow";
 import InfoCard from "../components/InfoCard";
+import { OVERVIEW_DATA } from "../data/portfolioData";
+import { calibrateBuildingMaterial } from "../utils/prepareBuilding2";
 
-// ══════════════════════════════════════════════════════════════
-// 🏛️ OVERVIEW SCENE COMPONENT (VINTAGE FACADE SHOWCASE)
-// ══════════════════════════════════════════════════════════════
 const BUILDING_PATH = "/3d-models/building_1.glb";
-const SIGN_TEXTURE_PATH = "/assets/overview_sign.png";
+const SIGN_TEXTURE_PATH = "/overview-sign.webp";
 
 export default function OverviewScene() {
   const { scene } = useGLTF(BUILDING_PATH);
@@ -20,166 +19,115 @@ export default function OverviewScene() {
     }
   });
 
-  // Enhance building materials with moonlight specular highlights
   useEffect(() => {
-    scene.traverse((child: any) => {
-      if (child.isMesh && child.material) {
-        const mat = Array.isArray(child.material)
-          ? child.material[0]
-          : child.material;
-        if (mat) {
-          mat.roughness = 0.5;
-          mat.metalness = 0.2;
-        }
-      }
-    });
+    calibrateBuildingMaterial(scene, 0.74, 0.08, true);
   }, [scene]);
 
   return (
     <>
-      <color attach="background" args={["#030712"]} />
+      <color attach="background" args={["#02050d"]} />
 
-      {/* Atmospheric Midnight Stars */}
-      <Stars radius={200} depth={60} count={2500} factor={3.5} saturation={0.5} fade speed={0.8} />
+      <Stars
+        radius={200}
+        depth={60}
+        count={1800}
+        factor={3.4}
+        saturation={0.35}
+        fade
+        speed={0.55}
+      />
 
-      {/* ── COZY WARM LIGHTING RIG ── */}
-      <ambientLight intensity={0.85} color="#bae6fd" />
-      <directionalLight position={[0, 50, 30]} intensity={2.6} color="#fef3c7" />
-      <directionalLight position={[-25, 35, 15]} intensity={1.5} color="#38bdf8" />
-      <directionalLight position={[25, 35, 15]} intensity={1.5} color="#fbbf24" />
+      {/* Nocturnal Architectural Chiaroscuro Rig */}
+      <hemisphereLight args={["#36527a", "#1c120a", 0.38]} />
+      <directionalLight position={[18, -12, 34]} intensity={2.1} color="#ffb969" />
+      <directionalLight position={[-32, 48, 14]} intensity={1.15} color="#a9c6eb" />
+      <pointLight
+        position={[0, 26, 22]}
+        intensity={28}
+        distance={95}
+        color="#ff9f45"
+        decay={1.8}
+      />
 
-      {/* Warm Golden Facade Point Lights */}
-      <pointLight position={[0, 60, 20]} intensity={30} distance={120} color="#fbbf24" decay={1.8} />
-      <pointLight position={[0, 32, 15]} intensity={25} distance={100} color="#fbbf24" decay={1.8} />
-      <pointLight position={[-18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-      <pointLight position={[18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-
-      {/* ── 3D BUILDING FACADE ── */}
+      {/* 3D Building Facade */}
       <group position={[-18, -27, -8.36]}>
         <group position={[0, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <Clone object={scene} scale={[0.38, 0.38, 0.38]} />
         </group>
       </group>
 
-      {/* ── SINGLE VINTAGE WEATHERED SIGNBOARD OVER THE ROOFTOP BILLBOARD ── */}
+      {/* Rooftop Architectural Signboard covering original rooftop billboard completely */}
       <mesh position={[-0.13, 48.5, 30]} rotation={[0, 0, 0]}>
-        <planeGeometry args={[22, 3.5]} />
+        <planeGeometry args={[22.8, 3.8]} />
         <meshStandardMaterial
           map={vintageSignTexture}
-          roughness={0.4}
-          metalness={0.3}
-          toneMapped={false}
+          roughness={0.48}
+          metalness={0.14}
         />
       </mesh>
 
-      {/* ── 3 MECHANICAL "SHISH" (EGYPTIAN SHUTTER) WINDOWS ── */}
-      {/* WINDOW 1: IDENTITY */}
-      <ShishWindow position={[-10.3, 44.3, 15]} title="WHO AM I">
-        <InfoCard title="Ahmed Elnagar">
-          <p style={{ margin: "0 0 12px 0", fontStyle: "italic", color: "#a3b8b5" }}>
-            Cairo, Egypt
+      {/* Window 1: Identity */}
+      <ShishWindow position={[-10.2, 44.0, 15]} title="WHO AM I">
+        <InfoCard title={OVERVIEW_DATA.name} eyebrow="01 · IDENTITY">
+          <p style={{ margin: "0 0 12px 0", color: "#a69f93", fontSize: "14px", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+            {OVERVIEW_DATA.location}
           </p>
-          <p style={{ margin: 0 }}>
-            Computer Engineering student blending full-stack web architecture with low-level systems and machine learning.
-          </p>
+          <p style={{ margin: 0 }}>{OVERVIEW_DATA.bio}</p>
         </InfoCard>
       </ShishWindow>
 
-      {/* WINDOW 2: EDUCATION */}
-      <ShishWindow position={[9.9, 44.3, 15]} title="EDUCATION">
-        <InfoCard title="Cairo University">
-          <p style={{ margin: "0 0 8px 0", fontWeight: "bold" }}>
-            B.S. Computer Engineering
+      {/* Window 2: Education */}
+      <ShishWindow position={[10.2, 44.0, 15]} title="EDUCATION">
+        <InfoCard title={OVERVIEW_DATA.education.institution} eyebrow="01 · ACADEMICS">
+          <p style={{ margin: "0 0 6px 0", fontWeight: 500, color: "#f2ece1" }}>
+            {OVERVIEW_DATA.education.degree}
           </p>
-          <p style={{ margin: "0 0 15px 0", fontStyle: "italic", color: "#a3b8b5" }}>
-            Sept 2023 – May 2028
+          <p style={{ margin: "0 0 16px 0", color: "#a69f93", fontSize: "14px" }}>
+            {OVERVIEW_DATA.education.period}
           </p>
-          <div style={{ borderLeft: "2px solid rgba(212, 175, 55, 0.5)", paddingLeft: "14px" }}>
-            <p style={{ margin: "0 0 4px 0" }}>Dean's Recognition List</p>
-            <p style={{ margin: 0, fontSize: "15px", color: "#a3b8b5" }}>
-              Ranked Top 60 among 2,000 students
+          <div style={{ borderLeft: "1px solid rgba(201, 169, 110, 0.45)", paddingLeft: "14px" }}>
+            <p style={{ margin: "0 0 4px 0", color: "#e5cfa0", fontWeight: 500 }}>
+              {OVERVIEW_DATA.education.honorTitle}
+            </p>
+            <p style={{ margin: 0, fontSize: "14px", color: "#a69f93" }}>
+              {OVERVIEW_DATA.education.honorDetail}
             </p>
           </div>
         </InfoCard>
       </ShishWindow>
 
-      {/* WINDOW 3: CONTACT */}
-      <ShishWindow position={[0, 36, 15]} title="Get in touch">
-        <InfoCard title="Get In Touch">
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px", fontSize: "18px" }}>
-            <a
-              href="mailto:naggar.ahm@gmail.com"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                color: "#f8f5f0",
-                textDecoration: "none",
-                borderBottom: "1px solid rgba(212, 175, 55, 0.25)",
-                paddingBottom: "10px",
-                transition: "color 0.2s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#d4af37")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#f8f5f0")}
-            >
-              <span style={{ color: "#d4af37" }}>Email</span>
-              <span>naggar.ahm@gmail.com</span>
-            </a>
-
-            <a
-              href="tel:+201119041533"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                color: "#f8f5f0",
-                textDecoration: "none",
-                borderBottom: "1px solid rgba(212, 175, 55, 0.25)",
-                paddingBottom: "10px",
-                transition: "color 0.2s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#d4af37")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#f8f5f0")}
-            >
-              <span style={{ color: "#d4af37" }}>Phone</span>
-              <span>+20 111 904 1533</span>
-            </a>
-
-            <a
-              href="https://github.com/The-Naggar"
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                color: "#f8f5f0",
-                textDecoration: "none",
-                borderBottom: "1px solid rgba(212, 175, 55, 0.25)",
-                paddingBottom: "10px",
-                transition: "color 0.2s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#d4af37")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#f8f5f0")}
-            >
-              <span style={{ color: "#d4af37" }}>GitHub</span>
-              <span>The-Naggar ↗</span>
-            </a>
-
-            <a
-              href="https://linkedin.com/in/ahmed-elnagar01"
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                color: "#f8f5f0",
-                textDecoration: "none",
-                transition: "color 0.2s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#d4af37")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#f8f5f0")}
-            >
-              <span style={{ color: "#d4af37" }}>LinkedIn</span>
-              <span>ahmed-elnagar01 ↗</span>
-            </a>
+      {/* Window 3: Contact */}
+      <ShishWindow position={[0, 35.2, 15]} title="GET IN TOUCH">
+        <InfoCard title="Direct Correspondence" eyebrow="01 · CONTACT">
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "15px" }}>
+            {OVERVIEW_DATA.contacts.map((contact, idx) => (
+              <a
+                key={contact.label}
+                href={contact.href}
+                target={contact.external ? "_blank" : undefined}
+                rel={contact.external ? "noopener noreferrer" : undefined}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  color: "#f2ece1",
+                  textDecoration: "none",
+                  borderBottom:
+                    idx < OVERVIEW_DATA.contacts.length - 1
+                      ? "1px solid rgba(201, 169, 110, 0.16)"
+                      : "none",
+                  paddingBottom: idx < OVERVIEW_DATA.contacts.length - 1 ? "10px" : 0,
+                  transition: "color 0.2s ease",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "#e5cfa0")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "#f2ece1")}
+              >
+                <span style={{ color: "#c9a96e", fontSize: "11px", letterSpacing: "0.2em", textTransform: "uppercase" }}>
+                  {contact.label}
+                </span>
+                <span>{contact.value}</span>
+              </a>
+            ))}
           </div>
         </InfoCard>
       </ShishWindow>

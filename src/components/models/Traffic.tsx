@@ -17,41 +17,43 @@ interface CarData {
   scale: [number, number, number];
 }
 
-// Generate 14 cars (7 cars on each highway, distributed across lanes within Z = [280, -440])
+// Calibrated realistic sedan proportions from exact GLB bounding boxes:
+// redCar raw (4.84w x 1.67h x 4.90l) * [1.12, 2.0, 2.1] -> 5.4w x 3.3h x 10.3l
+// purpleCar raw (1.80w x 1.10h x 3.67l) * [2.8, 2.8, 2.8] -> 5.0w x 3.1h x 10.3l
 function generateCars(): CarData[] {
   const cars: CarData[] = [];
   let idCounter = 1;
   const totalPerHighway = 7;
-  const roadSpan = 720; // 280 - (-440)
+  const roadSpan = 720;
   const spacing = roadSpan / totalPerHighway;
 
-  // ── Left Highway (Southbound towards +Z) ──
+  // Left Highway (Southbound towards +Z)
   for (let i = 0; i < totalPerHighway; i++) {
-    const isCruising = i % 2 === 0;
+    const isRed = i % 2 === 0;
     cars.push({
       id: idCounter++,
-      x: isCruising ? -70 : -90,
+      x: isRed ? -70 : -90,
       initialZ: -440 + i * spacing,
-      speed: isCruising ? 35 : 45,
+      speed: isRed ? 34 : 44,
       direction: -1,
       rotationY: Math.PI,
-      modelType: isCruising ? "red" : "purple",
-      scale: isCruising ? [2, 4, 4] : [4.4, 4.4, 6],
+      modelType: isRed ? "red" : "purple",
+      scale: isRed ? [1.12, 2.0, 2.1] : [2.8, 2.8, 2.8],
     });
   }
 
-  // ── Right Highway (Northbound towards -Z) ──
+  // Right Highway (Northbound towards -Z)
   for (let i = 0; i < totalPerHighway; i++) {
-    const isCruising = i % 2 === 0;
+    const isRed = i % 2 === 0;
     cars.push({
       id: idCounter++,
-      x: isCruising ? 70 : 90,
+      x: isRed ? 70 : 90,
       initialZ: 280 - i * spacing,
-      speed: isCruising ? 35 : 45,
+      speed: isRed ? 34 : 44,
       direction: 1,
       rotationY: 0,
-      modelType: isCruising ? "red" : "purple",
-      scale: isCruising ? [2, 4, 4] : [4.4, 4.4, 6],
+      modelType: isRed ? "red" : "purple",
+      scale: isRed ? [1.12, 2.0, 2.1] : [2.8, 2.8, 2.8],
     });
   }
 
@@ -59,8 +61,6 @@ function generateCars(): CarData[] {
 }
 
 const STATIC_CARS = generateCars();
-
-// ── Zero-GC Scratch Objects for per-frame matrix calculation ──
 const _carDummy = new THREE.Object3D();
 const _lightDummy = new THREE.Object3D();
 
@@ -69,20 +69,22 @@ export default function Traffic() {
   const purpleCarData = useGLTF(PURPLE_CAR_PATH);
 
   const carList = useMemo(() => STATIC_CARS, []);
-
-  // Separate red and purple cars for dedicated instancing
   const redCars = useMemo(() => carList.filter((c) => c.modelType === "red"), [carList]);
   const purpleCars = useMemo(() => carList.filter((c) => c.modelType === "purple"), [carList]);
 
-  // Track live Z positions for all 14 cars
   const carZPositions = useRef<number[]>(STATIC_CARS.map((c) => c.initialZ));
 
-  // Extract meshes from GLB scenes
   const redMeshes = useMemo(() => {
     const list: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
-    redCarData.scene.traverse((child: any) => {
-      if (child.isMesh && child.geometry && child.material) {
-        list.push({ geometry: child.geometry, material: child.material });
+    redCarData.scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.geometry && mesh.material) {
+          list.push({
+            geometry: mesh.geometry,
+            material: Array.isArray(mesh.material) ? mesh.material[0] : mesh.material,
+          });
+        }
       }
     });
     return list;
@@ -90,9 +92,15 @@ export default function Traffic() {
 
   const purpleMeshes = useMemo(() => {
     const list: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
-    purpleCarData.scene.traverse((child: any) => {
-      if (child.isMesh && child.geometry && child.material) {
-        list.push({ geometry: child.geometry, material: child.material });
+    purpleCarData.scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.geometry && mesh.material) {
+          list.push({
+            geometry: mesh.geometry,
+            material: Array.isArray(mesh.material) ? mesh.material[0] : mesh.material,
+          });
+        }
       }
     });
     return list;
@@ -103,52 +111,49 @@ export default function Traffic() {
   const headlightsRef = useRef<THREE.InstancedMesh | null>(null);
   const taillightsRef = useRef<THREE.InstancedMesh | null>(null);
 
-  // Configure glossy car paint for both car models
   useEffect(() => {
-    [redCarData.scene, purpleCarData.scene].forEach((scene) => {
-      scene.traverse((child: any) => {
-        if (child.isMesh && child.material) {
-          const mat = Array.isArray(child.material)
-            ? child.material[0]
-            : child.material;
-          if (mat) {
-            mat.metalness = 0.35;
-            mat.roughness = 0.25;
+    const calibrateFleet = (scene: THREE.Object3D, tintHex: string) => {
+      const tint = new THREE.Color(tintHex);
+      scene.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          const mat = (
+            Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+          ) as THREE.MeshStandardMaterial | undefined;
+          if (mat && "metalness" in mat) {
+            mat.color.lerp(tint, 0.65);
+            mat.metalness = 0.45;
+            mat.roughness = 0.32;
           }
         }
       });
-    });
+    };
+    calibrateFleet(redCarData.scene, "#261519");
+    calibrateFleet(purpleCarData.scene, "#141923");
   }, [redCarData, purpleCarData]);
 
-  // ── SINGLE UNIFIED useFrame LOOP (Updates all 14 cars + 56 lights in 1 tick) ──
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
     let redIdx = 0;
     let purpleIdx = 0;
     let lightIdx = 0;
 
     carList.forEach((car, i) => {
-      // 1. Advance position along highway
       if (car.direction === 1) {
-        // Northbound (towards -Z)
-        carZPositions.current[i] -= car.speed * delta;
-        if (carZPositions.current[i] < -440) {
-          carZPositions.current[i] = 280;
-        }
+        carZPositions.current[i] -= car.speed * dt;
+        if (carZPositions.current[i] < -440) carZPositions.current[i] = 280;
       } else {
-        // Southbound (towards +Z)
-        carZPositions.current[i] += car.speed * delta;
-        if (carZPositions.current[i] > 280) {
-          carZPositions.current[i] = -440;
-        }
+        carZPositions.current[i] += car.speed * dt;
+        if (carZPositions.current[i] > 280) carZPositions.current[i] = -440;
       }
 
       const currentZ = carZPositions.current[i];
-      const posY = car.modelType === "purple" ? 4 : 1.5;
-      const lightPosY = car.modelType === "purple" ? 4.8 : 2.3;
+      // Wheels planted cleanly on road top Y = 1.50
+      const posY = car.modelType === "purple" ? 2.95 : 1.96;
+      const lightPosY = car.modelType === "purple" ? 3.25 : 2.55;
 
-      // 2. Compute Car Instance Matrix
       _carDummy.position.set(car.x, posY, currentZ);
-      _carDummy.rotation.set(0, car.rotationY + Math.PI, 0); // Model facing correction
+      _carDummy.rotation.set(0, car.rotationY + Math.PI, 0);
       _carDummy.scale.set(...car.scale);
       _carDummy.updateMatrix();
 
@@ -164,30 +169,23 @@ export default function Traffic() {
         purpleIdx++;
       }
 
-      // 3. Compute Headlights & Taillights Matrices (Bloom emissive spheres)
-      const heading = car.rotationY; // 0 for Northbound (-Z), PI for Southbound (+Z)
+      const heading = car.rotationY;
       const forwardZ = heading === 0 ? -1 : 1;
 
-      // Left & Right Headlights (forward)
-      [-1.2, 1.2].forEach((offsetSide) => {
-        _lightDummy.position.set(
-          car.x + (heading === 0 ? offsetSide : -offsetSide),
-          lightPosY,
-          currentZ + forwardZ * -6.4
-        );
-        _lightDummy.scale.set(0.38, 0.38, 0.38);
+      [-1.15, 1.15].forEach((offsetSide) => {
+        const lightX = car.x + (heading === 0 ? offsetSide : -offsetSide);
+
+        // Front Headlights (+forwardZ)
+        _lightDummy.position.set(lightX, lightPosY, currentZ + forwardZ * 4.8);
+        _lightDummy.scale.set(0.28, 0.22, 0.28);
         _lightDummy.updateMatrix();
         if (headlightsRef.current) {
           headlightsRef.current.setMatrixAt(lightIdx, _lightDummy.matrix);
         }
 
-        // Corresponding Taillight (backward)
-        _lightDummy.position.set(
-          car.x + (heading === 0 ? offsetSide : -offsetSide),
-          lightPosY,
-          currentZ + forwardZ * 6.4
-        );
-        _lightDummy.scale.set(0.38, 0.38, 0.38);
+        // Rear Taillights (-forwardZ)
+        _lightDummy.position.set(lightX, lightPosY, currentZ - forwardZ * 4.8);
+        _lightDummy.scale.set(0.26, 0.2, 0.26);
         _lightDummy.updateMatrix();
         if (taillightsRef.current) {
           taillightsRef.current.setMatrixAt(lightIdx, _lightDummy.matrix);
@@ -197,24 +195,18 @@ export default function Traffic() {
       });
     });
 
-    // Notify GPU of instance matrix buffer updates
     redInstancedRefs.current.forEach((mesh) => {
       if (mesh) mesh.instanceMatrix.needsUpdate = true;
     });
     purpleInstancedRefs.current.forEach((mesh) => {
       if (mesh) mesh.instanceMatrix.needsUpdate = true;
     });
-    if (headlightsRef.current) {
-      headlightsRef.current.instanceMatrix.needsUpdate = true;
-    }
-    if (taillightsRef.current) {
-      taillightsRef.current.instanceMatrix.needsUpdate = true;
-    }
+    if (headlightsRef.current) headlightsRef.current.instanceMatrix.needsUpdate = true;
+    if (taillightsRef.current) taillightsRef.current.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group name="highway-traffic-instanced">
-      {/* 1. Red Cars Instanced Mesh */}
       {redMeshes.map((m, idx) => (
         <instancedMesh
           key={`red-${idx}`}
@@ -226,7 +218,6 @@ export default function Traffic() {
         />
       ))}
 
-      {/* 2. Purple Cars Instanced Mesh */}
       {purpleMeshes.map((m, idx) => (
         <instancedMesh
           key={`purple-${idx}`}
@@ -238,33 +229,33 @@ export default function Traffic() {
         />
       ))}
 
-      {/* 3. Instanced Glowing Headlights (28 instances, bloom reactive) */}
+      {/* Warm Halogen Headlights */}
       <instancedMesh
         ref={headlightsRef}
         args={[undefined, undefined, carList.length * 2]}
         frustumCulled={false}
       >
-        <sphereGeometry args={[1, 12, 12]} />
+        <sphereGeometry args={[1, 10, 10]} />
         <meshStandardMaterial
-          color="#ffffdd"
-          emissive="#ffffdd"
-          emissiveIntensity={3.6}
+          color="#ffe4b5"
+          emissive="#ffe4b5"
+          emissiveIntensity={2.6}
           toneMapped={false}
           roughness={0.2}
         />
       </instancedMesh>
 
-      {/* 4. Instanced Glowing Taillights (28 instances, bloom reactive) */}
+      {/* Ruby Taillights */}
       <instancedMesh
         ref={taillightsRef}
         args={[undefined, undefined, carList.length * 2]}
         frustumCulled={false}
       >
-        <sphereGeometry args={[1, 12, 12]} />
+        <sphereGeometry args={[1, 10, 10]} />
         <meshStandardMaterial
-          color="#ff2222"
-          emissive="#ff2222"
-          emissiveIntensity={3.6}
+          color="#d92626"
+          emissive="#e02424"
+          emissiveIntensity={2.8}
           toneMapped={false}
           roughness={0.2}
         />

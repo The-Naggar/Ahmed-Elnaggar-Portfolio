@@ -1,16 +1,24 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useSceneStore } from "../utils/useSceneStore";
 
 export default function ReturnButton() {
+  const hasEntered = useSceneStore((state) => state.hasEntered);
   const currentScene = useSceneStore((state) => state.currentScene);
   const setCurrentScene = useSceneStore((state) => state.setCurrentScene);
-  const [hovered, setHovered] = useState(false);
 
-  // Allow pressing Escape or Backspace to return to the river
+  // Escape or Backspace returns to the river ONLY when FastTravelMap is closed
   useEffect(() => {
-    if (currentScene === "river") return;
+    if (!hasEntered || currentScene === "river") return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (useSceneStore.getState().isMapOpen) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === "Escape" || e.key === "Backspace") {
         setCurrentScene("river");
       }
@@ -20,74 +28,75 @@ export default function ReturnButton() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [currentScene, setCurrentScene]);
+  }, [hasEntered, currentScene, setCurrentScene]);
 
+  if (!hasEntered) return null;
+
+  // On the Nile river: quiet editorial signature in top-left
   if (currentScene === "river") {
-    return null;
+    return (
+      <div
+        style={{
+          position: "fixed",
+          top: "max(28px, env(safe-area-inset-top))",
+          left: "max(26px, env(safe-area-inset-left))",
+          zIndex: 900,
+          pointerEvents: "none",
+          userSelect: "none",
+          fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif",
+          fontSize: "10px",
+          fontWeight: 500,
+          letterSpacing: "0.28em",
+          textTransform: "uppercase",
+          color: "rgba(242, 236, 225, 0.58)",
+        }}
+      >
+        Ahmed Elnaggar
+      </div>
+    );
   }
 
   return (
     <button
       type="button"
       onClick={() => setCurrentScene("river")}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      className="cairo-hud-btn"
       style={{
         position: "fixed",
-        top: "28px",
-        left: "28px",
+        top: "max(22px, env(safe-area-inset-top))",
+        left: "max(24px, env(safe-area-inset-left))",
         zIndex: 1000,
+        height: "38px",
+        padding: "0 16px",
         display: "inline-flex",
         alignItems: "center",
         gap: "10px",
-        background: hovered
-          ? "rgba(22, 58, 54, 0.95)"
-          : "rgba(13, 40, 37, 0.9)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        border: hovered
-          ? "1.5px solid #fbbf24"
-          : "1.5px solid rgba(212, 175, 55, 0.6)",
-        borderRadius: "10px",
-        padding: "12px 20px",
-        color: hovered ? "#fef08a" : "#f8f5f0",
-        boxShadow: hovered
-          ? "0 12px 35px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 175, 55, 0.35)"
-          : "0 8px 25px rgba(0, 0, 0, 0.6)",
-        cursor: "pointer",
-        fontFamily: '"Aref Ruqaa", "Georgia", serif',
-        fontSize: "16px",
-        letterSpacing: "1px",
-        transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-        transform: hovered ? "translateY(-2px)" : "translateY(0)",
+        fontSize: "10.5px",
+        fontWeight: 500,
+        letterSpacing: "0.2em",
+        textTransform: "uppercase",
       }}
     >
-      <span
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "24px",
-          height: "24px",
-          borderRadius: "50%",
-          background: "rgba(212, 175, 55, 0.2)",
-          color: "#d4af37",
-          fontSize: "14px",
-          fontWeight: "bold",
-        }}
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       >
-        ←
-      </span>
-      <span>RETURN TO NILE RIVER</span>
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+      <span>Return to Nile</span>
       <span
         style={{
-          fontSize: "11px",
-          color: "#a3b8b5",
-          fontFamily: "monospace",
-          marginLeft: "4px",
-          border: "1px solid rgba(212, 175, 55, 0.3)",
-          padding: "2px 6px",
-          borderRadius: "4px",
+          fontSize: "9.5px",
+          color: "#6e685f",
+          letterSpacing: "0.14em",
+          marginLeft: "2px",
         }}
       >
         ESC

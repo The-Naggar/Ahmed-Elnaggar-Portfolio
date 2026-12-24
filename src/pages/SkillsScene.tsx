@@ -3,12 +3,11 @@ import { useGLTF, useTexture, Stars, Clone } from "@react-three/drei";
 import * as THREE from "three";
 import ShishWindow from "../components/ShishWindow";
 import InfoCard from "../components/InfoCard";
+import { SKILLS_DATA } from "../data/portfolioData";
+import { prepareBuilding2Scene } from "../utils/prepareBuilding2";
 
-// ══════════════════════════════════════════════════════════════
-// ⚡ SKILLS SCENE (BUILDING 2 SHOWCASE WITH 4-PILLAR SKILLS GRID)
-// ══════════════════════════════════════════════════════════════
 const BUILDING_2_PATH = "/3d-models/building_2.glb";
-const SIGN_TEXTURE_PATH = "/skills-sign.jpg";
+const SIGN_TEXTURE_PATH = "/skills-sign.webp";
 
 export default function SkillsScene() {
   const { scene } = useGLTF(BUILDING_2_PATH);
@@ -21,209 +20,88 @@ export default function SkillsScene() {
     }
   });
 
-  // Enhance building materials with moonlight specular highlights
   useEffect(() => {
-    scene.traverse((child: any) => {
-      if (child.isMesh && child.material) {
-        const mat = Array.isArray(child.material)
-          ? child.material[0]
-          : child.material;
-        if (mat) {
-          mat.roughness = 0.5;
-          mat.metalness = 0.2;
-        }
-      }
-    });
+    prepareBuilding2Scene(scene);
   }, [scene]);
 
   return (
     <>
-      <color attach="background" args={["#030712"]} />
+      <color attach="background" args={["#02050d"]} />
 
-      {/* Atmospheric Midnight Stars */}
       <Stars
         radius={200}
         depth={60}
-        count={2500}
-        factor={3.5}
-        saturation={0.5}
+        count={1800}
+        factor={3.4}
+        saturation={0.35}
         fade
-        speed={0.8}
+        speed={0.55}
       />
 
-      {/* ── COZY WARM LIGHTING RIG ── */}
-      <ambientLight intensity={0.85} color="#bae6fd" />
-      <directionalLight position={[0, 50, 30]} intensity={2.6} color="#fef3c7" />
-      <directionalLight position={[-25, 35, 15]} intensity={1.5} color="#38bdf8" />
-      <directionalLight position={[25, 35, 15]} intensity={1.5} color="#fbbf24" />
+      {/* Nocturnal Architectural Chiaroscuro Rig */}
+      <hemisphereLight args={["#36527a", "#1c120a", 0.38]} />
+      <directionalLight position={[18, -12, 34]} intensity={2.1} color="#ffb969" />
+      <directionalLight position={[-32, 48, 14]} intensity={1.15} color="#a9c6eb" />
+      <pointLight
+        position={[0, 26, 22]}
+        intensity={28}
+        distance={95}
+        color="#ff9f45"
+        decay={1.8}
+      />
 
-      {/* Warm Golden Facade Point Lights */}
-      <pointLight position={[0, 60, 20]} intensity={30} distance={120} color="#fbbf24" decay={1.8} />
-      <pointLight position={[0, 32, 15]} intensity={25} distance={100} color="#fbbf24" decay={1.8} />
-      <pointLight position={[-18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-      <pointLight position={[18, 28, 12]} intensity={20} distance={80} color="#f59e0b" decay={1.8} />
-
-      {/* ── 3D BUILDING 2 FACADE ── */}
+      {/* 3D Building 2 Facade */}
       <group position={[-20, 14, -3.5]}>
         <group rotation={[0, -Math.PI / 2, 0]}>
           <Clone object={scene} scale={[19, 19, 19]} />
         </group>
       </group>
 
-      {/* ── THE ROOF SIGNBOARD ── */}
-      <group position={[0, 42.5, 15]}>
-        {/* The Textured Sign Image */}
-        <mesh position={[1.1, 11, 0.16]}>
-          <planeGeometry args={[39.5, 5.1]} />
-          <meshStandardMaterial
-            map={signTexture}
-            roughness={0.4}
-            metalness={0.3}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
+      {/* Flush Roof Signboard */}
+      <mesh position={[0, 52.0, 15.16]}>
+        <planeGeometry args={[36, 4.6]} />
+        <meshStandardMaterial
+          map={signTexture}
+          roughness={0.55}
+          metalness={0.12}
+        />
+      </mesh>
 
-      {/* ── 4-PILLAR SKILLS SHISH WINDOWS (2x2 GRID) ── */}
+      {/* Symmetrical 4-Pillar Skills Grid */}
       <group name="skills-windows-container">
-        {/* ── ROW 1 ── */}
-        {/* WINDOW 1: FULL STACK */}
-        <ShishWindow position={[-11, 44, 15]} title="FULL STACK" width={16} height={9} scale={0.78}>
-          <InfoCard title="Full Stack & System Architecture">
-            <p style={{ margin: "0 0 14px 0" }}>
-              Architecting scalable end-to-end web platforms — uniting distributed system design &amp; robust APIs with intuitive UI/UX design systems, Figma prototyping, and modern frontend engineering.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {[
-                "System Design",
-                "UI/UX & Figma",
-                "React / Next.js",
-                "TypeScript",
-                "Node.js / Express",
-                "PostgreSQL",
-                "Prisma ORM",
-                "Tailwind CSS",
-                "REST & WebSockets",
-              ].map((skill) => (
-                <span
-                  key={skill}
-                  style={{
-                    padding: "5px 12px",
-                    background: "rgba(212, 175, 55, 0.12)",
-                    border: "1px solid rgba(212, 175, 55, 0.35)",
-                    borderRadius: "6px",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    color: "#fef08a",
-                    letterSpacing: "0.3px",
-                  }}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </InfoCard>
-        </ShishWindow>
-
-        {/* WINDOW 2: DATA & ML */}
-        <ShishWindow position={[12.8, 44, 15]} title="DATA & ML" width={16} height={9} scale={0.78}>
-          <InfoCard title="Data Science & ML">
-            <p style={{ margin: "0 0 14px 0" }}>
-              End-to-end machine learning pipelines, feature engineering, and predictive modeling algorithms.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {[
-                "Python",
-                "Pandas / NumPy",
-                "scikit-learn",
-                "Deep Learning",
-                "Data Visualization",
-                "Model Deployment",
-              ].map((skill) => (
-                <span
-                  key={skill}
-                  style={{
-                    padding: "5px 12px",
-                    background: "rgba(212, 175, 55, 0.12)",
-                    border: "1px solid rgba(212, 175, 55, 0.35)",
-                    borderRadius: "6px",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    color: "#fef08a",
-                    letterSpacing: "0.3px",
-                  }}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </InfoCard>
-        </ShishWindow>
-
-        {/* ── ROW 2 ── */}
-        {/* WINDOW 3: LOW LEVEL */}
-        <ShishWindow position={[-11, 33, 15]} title="LOW LEVEL" width={16} height={9} scale={0.78}>
-          <InfoCard title="Systems & Hardware">
-            <p style={{ margin: "0 0 14px 0" }}>
-              Bare-metal programming, digital logic design, and embedded systems architecture.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {["C / C++", "ARM Assembly", "VHDL", "STM32", "FPGA (DE1-CV)"].map((skill) => (
-                <span
-                  key={skill}
-                  style={{
-                    padding: "5px 12px",
-                    background: "rgba(212, 175, 55, 0.12)",
-                    border: "1px solid rgba(212, 175, 55, 0.35)",
-                    borderRadius: "6px",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    color: "#fef08a",
-                    letterSpacing: "0.3px",
-                  }}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </InfoCard>
-        </ShishWindow>
-
-        {/* WINDOW 4: ROBOTICS */}
-        <ShishWindow position={[12.8, 33, 15]} title="ROBOTICS" width={16} height={9} scale={0.78}>
-          <InfoCard title="Autonomous Robotics">
-            <p style={{ margin: "0 0 14px 0" }}>
-              Robot Operating System architectures, dynamic motion control, and algorithmic path planning.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {[
-                "ROS2",
-                "A* & Dijkstra",
-                "RRT / RRT*",
-                "MPC / DWA",
-                "PID Tuning",
-                "Kinematics",
-                "SLAM",
-              ].map((skill) => (
-                <span
-                  key={skill}
-                  style={{
-                    padding: "5px 12px",
-                    background: "rgba(212, 175, 55, 0.12)",
-                    border: "1px solid rgba(212, 175, 55, 0.35)",
-                    borderRadius: "6px",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    color: "#fef08a",
-                    letterSpacing: "0.3px",
-                  }}
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </InfoCard>
-        </ShishWindow>
+        {SKILLS_DATA.map((pillar) => (
+          <ShishWindow
+            key={pillar.id}
+            position={pillar.position}
+            title={pillar.windowTitle}
+            width={16}
+            height={9}
+            scale={0.78}
+          >
+            <InfoCard title={pillar.title} eyebrow={pillar.subtitle}>
+              <p style={{ margin: "0 0 16px 0" }}>{pillar.description}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "7px" }}>
+                {pillar.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    style={{
+                      padding: "4px 11px",
+                      background: "rgba(201, 169, 110, 0.06)",
+                      border: "1px solid rgba(201, 169, 110, 0.26)",
+                      borderRadius: "2px",
+                      fontSize: "12.5px",
+                      fontWeight: 500,
+                      color: "#e5cfa0",
+                      letterSpacing: "0.04em",
+                    }}
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </InfoCard>
+          </ShishWindow>
+        ))}
       </group>
     </>
   );
